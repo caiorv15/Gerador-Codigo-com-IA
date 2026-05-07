@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caio CLUB - Gerador de IA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d0d12;
+            color: #2929d4;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Inter', sans-serif;
+        }
+
+        h1 {
+            font-size: 40px;
+            color: rgb(70, 88, 84);
+            font-weight: bold;
+        }
+
+        span {
+            color: blueviolet;
+        }
+
+        p {
+            color: #717171;
+            margin: 10px 0;
+        }
+
+        textarea {
+            resize: none;
+            width: 100%;
+            padding: 10px;
+            border: 1px solid blue;
+            border-radius: 10px;
+            background: #141419;
+            color: #717171;
+            outline: none;
+            margin-top: 20px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        button {
+            width: 100%;
+            background: green;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 10px;
+            border: none;
+            padding: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #00aa00;
+        }
+
+        button:disabled {
+            background: #444;
+            cursor: not-allowed;
+        }
+
+        .paineis {
+            display: flex;
+            gap: 16px;
+            margin-top: 24px;
+            width: 100%;
+        }
+
+        .painel {
+            flex: 1;
+            background: #141419;
+            border: 1px solid #2a2a3a;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+        }
+
+        .painel-titulo {
+            background: #1e1e2e;
+            color: #aaaacc;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px 16px;
+            border-bottom: 1px solid #2a2a3a;
+            letter-spacing: 0.5px;
+        }
+
+        .bloco-codigo {
+            color: #a0d4a0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            padding: 16px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            overflow-y: auto;
+            flex: 1;
+            line-height: 1.6;
+        }
+
+        .resultado-codigo {
+            width: 100%;
+            flex: 1;
+            border: none;
+            background: white;
+        }
+
+        .erro {
+            color: #ff6b6b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Gerador de Codigo <span>com IA</span> ⚡️</h1>
+    <p>Descreva o que você imagina e veja a mágica acontecer</p>
+
+    <textarea rows="3" class="caixa-texto" placeholder="Ex: Bola azul pingando"></textarea>
+
+    <button class="botao-gerar">Gerar Código ⚡️</button>
+
+    <div class="paineis">
+        <div class="painel">
+            <div class="painel-titulo">📄 Código Gerado</div>
+            <pre class="bloco-codigo"></pre>
+        </div>
+        <div class="painel">
+            <div class="painel-titulo">🖼️ Resultado Visual</div>
+            <iframe class="resultado-codigo"></iframe>
+        </div>
+    </div>
+
+    <script>
+        let botao = document.querySelector(".botao-gerar")
+        let chave = "" // 
+
+        async function gerarcodigo() {
+            let textousuario = document.querySelector(".caixa-texto").value
+
+            if (!textousuario.trim()) {
+                alert("Digite algo antes de gerar!")
+                return
+            }
+
+            let blococodigo = document.querySelector(".bloco-codigo")
+            let resultado = document.querySelector(".resultado-codigo")
+
+            botao.disabled = true
+            botao.textContent = "Gerando... ⏳"
+            blococodigo.textContent = "Aguarde, a IA está criando seu código..."
+            blococodigo.classList.remove("erro")
+            resultado.srcdoc = ""
+
+            try {
+                let resposta = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${chave}`
+                    },
+                    body: JSON.stringify({
+                        model: "llama-3.3-70b-versatile",
+                        messages: [
+                            {
+                                role: "system",
+                                content: "Você é um gerador de código HTML e CSS. Responda SOMENTE com código puro. NUNCA use crases, markdown ou explicações. Formato: primeiro <style> com o CSS, depois o HTML. Siga EXATAMENTE o que o usuário pedir. Se pedir algo quicando, use translateY no @keyframes. Se pedir algo girando, use rotate.",
+                            },
+                            {
+                                role: "user",
+                                content: textousuario,
+                            }
+                        ]
+                    })
+                })
+
+                let dados = await resposta.json()
+
+                if (dados.error) {
+                    throw new Error(dados.error.message)
+                }
+
+                let resultadocodigo = dados.choices[0].message.content
+
+                blococodigo.textContent = resultadocodigo
+                resultado.srcdoc = resultadocodigo
+
+            } catch (erro) {
+                blococodigo.classList.add("erro")
+                blococodigo.textContent = "❌ Erro: " + erro.message + "\n\nVerifique sua chave da Groq em console.groq.com"
+            }
+
+            botao.disabled = false
+            botao.textContent = "Gerar Código ⚡️"
+        }
+
+        botao.addEventListener("click", gerarcodigo)
+    </script>
+
+</body>
+</html>
